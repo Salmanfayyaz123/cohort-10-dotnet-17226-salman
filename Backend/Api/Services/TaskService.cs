@@ -179,14 +179,8 @@ public partial class TaskService(AppDBContext db, ILogger<TaskService> logger) :
     }
 
     // Admin: every task. User: tasks assigned to them or created by them.
-    private IQueryable<TaskItem> VisibleTo(CurrentUser currentUser)
-    {
-        var tasks = db.Tasks.AsNoTracking();
-
-        return currentUser.IsAdmin
-            ? tasks
-            : tasks.Where(t => t.AssignedToUserId == currentUser.Id || t.CreatedByUserId == currentUser.Id);
-    }
+      private IQueryable<TaskItem> VisibleTo(CurrentUser currentUser) =>
+        db.Tasks.AsNoTracking().WhereVisibleTo(currentUser);
 
     // Loads the task for editing; a user gets 404 for tasks that aren't theirs
     private async Task<TaskItem> FindEditableTaskAsync(int id, CurrentUser currentUser, CancellationToken cancellationToken)

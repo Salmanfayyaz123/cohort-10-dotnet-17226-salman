@@ -1,4 +1,5 @@
 using Api.DTOs.Auth;
+using Api.DTOs.Users;
 using Api.Enums;
 using Api.Middleware;
 using Api.Models;
@@ -13,6 +14,7 @@ public class UserService(
 {
     public async Task<UserDto> CreateUserAsync(
         string name, string email, string password, UserRole role, string? createdById)
+
     {
         // 1. Email must be unique
         var existingUser = await userManager.FindByEmailAsync(email);
@@ -82,5 +84,33 @@ public class UserService(
             Email = email,
             Roles = new List<string> { roleName }
         };
+    }
+        public async Task<UserProfileDto> GetProfileAsync(string userId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var user = await userManager.FindByIdAsync(userId)
+            ?? throw new NotFoundException("User not found.");
+
+        var roles = await userManager.GetRolesAsync(user);
+
+        return new UserProfileDto
+        {
+            Id = user.Id,
+            Name = user.Name,
+            Email = user.Email ?? string.Empty,
+            Roles = roles,
+            CreatedAt = user.CreatedAt
+        };
+    }
+
+    public async Task<IReadOnlyList<UserSummaryDto>> GetActiveUsersAsync(CancellationToken cancellationToken)
+    {
+        return await userManager.Users
+            .AsNoTracking()
+            .Where(u => u.IsActive)
+            .OrderBy(u => u.Name)
+            .Select(u => new UserSummaryDto { Id = u.Id, Name = u.Name, Email = u.Email ?? string.Empty })
+            .ToListAsync(cancellationToken);
     }
 }

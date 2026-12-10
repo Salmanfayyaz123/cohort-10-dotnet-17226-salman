@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Api.DTOs.Tasks;
 using Api.Enums;
+using Api.Extensions;
 using Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -80,14 +81,5 @@ public class TasksController(ITaskService taskService) : ControllerBase
     }
 
     // Reads the user's Id and role from the JWT
-    private CurrentUser? GetCurrentUser()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(userId))
-        {
-            return null;
-        }
-
-        return new CurrentUser(userId, User.IsInRole(nameof(UserRole.Admin)));
-    }
+       private CurrentUser? GetCurrentUser() => User.GetCurrentUser();
 }

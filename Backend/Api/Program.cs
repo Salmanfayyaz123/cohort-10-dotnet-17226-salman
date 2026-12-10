@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Api.Data;
 using Api.Extensions;
 using Api.Middleware;
+using Api.Services;
 using Serilog;
 
 // Temporary logger so errors during startup are also logged
@@ -29,6 +30,7 @@ builder.AddDatabase();
 builder.AddIdentityServices();
 builder.AddJwtAuthentication();
 
+builder.Services.AddScoped<ITaskService, TaskService>();
 // Global error handling
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

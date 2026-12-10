@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Api.Data.Configurations;
 
-public class CategoryConfiguration
+public class CategoryConfiguration : IEntityTypeConfiguration<Category>
 {
 // Fixed date, because seed data must be the same every time a migration is created
     private static readonly DateTime SeedDate = new(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);

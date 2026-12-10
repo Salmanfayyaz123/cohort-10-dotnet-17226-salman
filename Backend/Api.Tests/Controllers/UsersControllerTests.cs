@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Api.Controllers;
 using Api.DTOs.Auth;
+using Api.DTOs.Users;
 using Api.Enums;
 using Api.Services;
 using Api.Tests.Helpers;
@@ -83,5 +84,22 @@ public class UsersControllerTests
         _userService.Verify(
             s => s.CreateUserAsync("Ali", "ali@test.com", "Ali@12345", UserRole.Admin, "admin-1"),
             Times.Once);
+    }
+        [Fact]
+    public async Task Me_LoggedInUser_ReturnsTheirProfile()
+    {
+        // Arrange
+        SetLoggedInUser(TestHelpers.CreatePrincipal("user-1", "Ali", "ali@test.com", "User"));
+        _userService
+            .Setup(s => s.GetProfileAsync("user-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new UserProfileDto { Id = "user-1", Name = "Ali", Email = "ali@test.com", Roles = ["User"] });
+
+        // Act
+        var result = await _controller.Me(CancellationToken.None);
+
+        // Assert
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var profile = Assert.IsType<UserProfileDto>(ok.Value);
+        Assert.Equal("Ali", profile.Name);
     }
 }

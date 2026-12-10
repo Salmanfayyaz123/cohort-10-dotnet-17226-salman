@@ -165,4 +165,31 @@ public class UserServiceTests
 
         _userManager.Verify(m => m.DeleteAsync(It.IsAny<AppUser>()), Times.Once);
     }
+        [Fact]
+    public async Task GetProfileAsync_UserExists_ReturnsProfileWithRoles()
+    {
+        // Arrange
+        var user = new AppUser { Id = "user-1", Name = "Ali", Email = "ali@test.com" };
+        _userManager.Setup(m => m.FindByIdAsync("user-1")).ReturnsAsync(user);
+        _userManager.Setup(m => m.GetRolesAsync(user)).ReturnsAsync(new List<string> { "User" });
+
+        // Act
+        var result = await _userService.GetProfileAsync("user-1", CancellationToken.None);
+
+        // Assert
+        Assert.Equal("Ali", result.Name);
+        Assert.Equal("ali@test.com", result.Email);
+        Assert.Contains("User", result.Roles);
+    }
+
+    [Fact]
+    public async Task GetProfileAsync_UserDoesNotExist_ThrowsNotFound()
+    {
+        // Arrange
+        _userManager.Setup(m => m.FindByIdAsync("missing")).ReturnsAsync((AppUser?)null);
+
+        // Act + Assert
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            _userService.GetProfileAsync("missing", CancellationToken.None));
+    }
 }

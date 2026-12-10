@@ -10,10 +10,14 @@ public class AppDBContext : IdentityDbContext<AppUser>
     public AppDBContext(DbContextOptions<AppDBContext> options) : base(options)
     {
     }
-
+    public DbSet<TaskItem> Tasks => Set<TaskItem>();
+    public DbSet<Category> Categories => Set<Category>();
      protected override void OnModelCreating(ModelBuilder builder)
     {
         // Must be called first: creates all the Identity tables (Users, Roles, UserRoles...)
         base.OnModelCreating(builder);
+
+         // Picks up every IEntityTypeConfiguration class in Data/Configurations
+        builder.ApplyConfigurationsFromAssembly(typeof(AppDBContext).Assembly);
     }
 }

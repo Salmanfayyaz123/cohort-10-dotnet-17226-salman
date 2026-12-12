@@ -33,6 +33,13 @@ builder.AddJwtAuthentication();
 builder.Services.AddScoped<ITaskService, TaskService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+// Let the React app (different port) call this API
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options =>
+    options.AddPolicy("Frontend", policy => policy
+        .WithOrigins(allowedOrigins)
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
 // Global error handling
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -70,6 +77,7 @@ app.UseSerilogRequestLogging(options =>
         diagnosticContext.Set("UserId", userId ?? "anonymous");
     };
 });
+app.UseCors("Frontend");
 app.UseAuthentication();   // who are you? (reads the token)
 app.UseAuthorization();    // are you allowed? (checks roles)
 await app.RunAsync();

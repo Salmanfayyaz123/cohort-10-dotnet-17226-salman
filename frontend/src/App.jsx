@@ -6,7 +6,10 @@ import { CreateUserPage } from './pages/CreateUserPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
-
+import { ProfilePage } from './pages/ProfilePage'
+import { TaskDetailPage } from './pages/TaskDetailPage'
+import { TaskFormPage } from './pages/TaskFormPage'
+import { TaskListPage } from './pages/TaskListPage'
 export default function App() {
   return (
     <Routes>
@@ -20,7 +23,11 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route index element={<DashboardPage />} />
-
+          <Route path="/tasks" element={<TaskListPage />} />
+          <Route path="/tasks/new" element={<TaskFormPage />} />
+          <Route path="/tasks/:id" element={<TaskDetailPage />} />
+          <Route path="/tasks/:id/edit" element={<TaskFormPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
           {/* Admin only */}
           <Route element={<ProtectedRoute adminOnly />}>
             <Route path="/users/new" element={<CreateUserPage />} />

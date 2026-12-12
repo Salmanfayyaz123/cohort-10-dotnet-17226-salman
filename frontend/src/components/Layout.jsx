@@ -15,17 +15,18 @@ export function Layout() {
       <header className="navbar">
         <span className="brand">Task Manager</span>
 
-        <nav className="nav-links">
+               <nav className="nav-links">
           <NavLink to="/" end>
             Dashboard
           </NavLink>
+          <NavLink to="/tasks">Tasks</NavLink>
           {isAdmin && <NavLink to="/users/new">Create user</NavLink>}
         </nav>
 
         <div className="navbar-user">
-          <span>
+          <NavLink to="/profile" className="profile-link">
             {user?.name} {isAdmin && <span className="badge">Admin</span>}
-          </span>
+          </NavLink>
           <button type="button" className="btn btn-secondary" onClick={handleLogout}>
             Log out
           </button>

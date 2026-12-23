@@ -36,6 +36,22 @@ public static class AuthExtensions
                     RoleClaimType = ClaimTypes.Role,
                     ClockSkew = TimeSpan.FromMinutes(1)
                 };
+                
+                // Browsers can't send headers when opening a WebSocket, so SignalR
+                // passes the token in the query string; accept it only for the hub
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        var accessToken = context.Request.Query["access_token"];
+                        if (!string.IsNullOrEmpty(accessToken) && context.Request.Path.StartsWithSegments("/hubs"))
+                        {
+                            context.Token = accessToken;
+                        }
+
+                        return Task.CompletedTask;
+                    }
+                };
             });
 
         builder.Services.AddAuthorization();

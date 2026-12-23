@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { FormField } from '../components/FormField'
-
+import { AuthLayout } from '../components/AuthLayout'
 export function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
@@ -37,12 +37,10 @@ export function LoginPage() {
     }
   }
 
-  return (
-    <div className="auth-page">
-      <form className="card auth-card" onSubmit={handleSubmit}>
-        <h1>Log in</h1>
-
-                {error && <p className="alert alert-error">{error}</p>}
+    return (
+    <AuthLayout title="Welcome back" subtitle="Log in to see your tasks.">
+      <form onSubmit={handleSubmit}>
+        {error && <p className="alert alert-error">{error}</p>}
         {notice && !error && <p className="alert alert-success">{notice}</p>}
 
         <FormField id="email" label="Email" type="email" autoComplete="email"
@@ -58,6 +56,6 @@ export function LoginPage() {
           No account? <Link to="/register">Sign up</Link>
         </p>
       </form>
-    </div>
+    </AuthLayout>
   )
 }

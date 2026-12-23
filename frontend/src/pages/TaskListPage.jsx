@@ -5,8 +5,9 @@ import { PriorityBadge, StatusBadge } from '../components/Badges'
 import { PRIORITY_OPTIONS, STATUS_OPTIONS } from '../constants/tasks'
 import { useApiData } from '../hooks/useApiData'
 import { formatDate, isOverdue } from '../utils/dates'
-
-const FILTER_KEYS = ['status', 'priority', 'categoryId', 'assignedToUserId', 'search']
+import { ImportExportBar } from '../components/ImportExportBar'
+import { useTaskEvents } from '../hooks/useTaskEvents'
+const FILTER_KEYS = ['status', 'priority', 'categoryId', 'assignedToUserId', 'search', 'overdue']
 
 export function TaskListPage() {
     
@@ -36,7 +37,10 @@ export function TaskListPage() {
   const queryString = query.toString()
   const tasksPath = queryString ? `/api/tasks?${queryString}` : '/api/tasks'
 
-  const { data: tasks, error, loading } = useApiData(tasksPath)
+    const { data: tasks, error, loading, reload } = useApiData(tasksPath)
+
+  // Refresh the list whenever a task you can see changes
+  useTaskEvents(reload)
   const { data: categories } = useApiData('/api/categories')
   const { data: users } = useApiData(isAdmin ? '/api/users' : null)
 
@@ -70,6 +74,8 @@ export function TaskListPage() {
           New task
         </Link>
       </div>
+      
+      <ImportExportBar queryString={queryString} onImported={reload} />
 
       <form className="filters" onSubmit={handleSearch}>
         <input
@@ -122,7 +128,15 @@ export function TaskListPage() {
           Clear
         </button>
       </form>
-
+        
+      {searchParams.get('overdue') === 'true' && (
+        <p className="filter-note">
+          Showing <strong>overdue</strong> tasks only.{' '}
+          <button type="button" className="btn btn-link" onClick={() => updateFilter('overdue', '')}>
+            Show all
+          </button>
+        </p>
+      )}
       {error && <p className="alert alert-error">{error}</p>}
             {/* First load: "Loading…". Changing filters: "Updating…" while the old rows stay faded below */}
       {loading && <p className="muted">{tasks ? 'Updating…' : 'Loading…'}</p>}

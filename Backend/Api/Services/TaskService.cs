@@ -4,10 +4,10 @@ using Api.DTOs.Tasks;
 using Api.Middleware;
 using Api.Models;
 using Microsoft.EntityFrameworkCore;
-
+using Api.Enums;
 namespace Api.Services;
 
-public partial class TaskService(AppDBContext db, ILogger<TaskService> logger) : ITaskService
+public class TaskService(AppDBContext db, ITaskNotifier notifier, ILogger<TaskService> logger) : ITaskService
 {
     // Converts a TaskItem to a TaskDto inside the SQL query, so only the needed columns are loaded
     private static readonly Expression<Func<TaskItem, TaskDto>> ToDto = t => new TaskDto
@@ -22,6 +22,7 @@ public partial class TaskService(AppDBContext db, ILogger<TaskService> logger) :
         CategoryName = t.Category != null ? t.Category.Name : null,
         AssignedToUserId = t.AssignedToUserId,
         AssignedToName = t.AssignedToUser.Name,
+        AssignedToEmail = t.AssignedToUser.Email ?? string.Empty,
         CreatedByUserId = t.CreatedByUserId,
         CreatedByName = t.CreatedByUser.Name,
         CreatedAt = t.CreatedAt,
@@ -61,7 +62,11 @@ public partial class TaskService(AppDBContext db, ILogger<TaskService> logger) :
                 t.Title.Contains(search) ||
                 (t.Description != null && t.Description.Contains(search)));
         }
-
+                if (query.Overdue == true)
+        {
+            var today = DateTime.UtcNow.Date;
+            tasks = tasks.Where(t => t.DueDate < today && t.Status != TaskItemStatus.Completed);
+        }
         // Tasks with a due date first (soonest at the top), then the newest
         return await tasks
             .OrderBy(t => t.DueDate == null)
@@ -115,7 +120,8 @@ public partial class TaskService(AppDBContext db, ILogger<TaskService> logger) :
             logger.LogInformation("Task {TaskId} created by {UserId} for {AssignedToUserId}",
                 task.Id, currentUser.Id, assignedToUserId);
         }
-
+                await notifier.TaskChangedAsync(
+            new TaskChange(TaskChangeTypes.Created, task.Id, [assignedToUserId, currentUser.Id]), cancellationToken);
         return await GetTaskAsync(task.Id, currentUser, cancellationToken);
     }
 
@@ -123,7 +129,7 @@ public partial class TaskService(AppDBContext db, ILogger<TaskService> logger) :
         int id, TaskRequest request, CurrentUser currentUser, CancellationToken cancellationToken)
     {
         var task = await FindEditableTaskAsync(id, currentUser, cancellationToken);
-
+         var previousAssigneeId = task.AssignedToUserId;
         // Empty or unchanged = keep the current assignee. Changing it is admin-only,
         // even for the user who created the task.
         if (!string.IsNullOrWhiteSpace(request.AssignedToUserId) && request.AssignedToUserId != task.AssignedToUserId)
@@ -161,7 +167,10 @@ public partial class TaskService(AppDBContext db, ILogger<TaskService> logger) :
         {
             logger.LogInformation("Task {TaskId} updated by {UserId}", task.Id, currentUser.Id);
         }
-
+                // Also tell the previous assignee, so the task leaves their list if it was reassigned
+        await notifier.TaskChangedAsync(
+            new TaskChange(TaskChangeTypes.Updated, task.Id, [task.AssignedToUserId, previousAssigneeId, task.CreatedByUserId]),
+            cancellationToken);
         return await GetTaskAsync(task.Id, currentUser, cancellationToken);
     }
 
@@ -174,7 +183,8 @@ public partial class TaskService(AppDBContext db, ILogger<TaskService> logger) :
         {
             throw new UnauthorizedAccessException("You can only delete tasks you created.");
         }
-
+        await notifier.TaskChangedAsync(
+        new TaskChange(TaskChangeTypes.Deleted, id, [task.AssignedToUserId, task.CreatedByUserId]), cancellationToken);
         db.Tasks.Remove(task);
         await db.SaveChangesAsync(cancellationToken);
 

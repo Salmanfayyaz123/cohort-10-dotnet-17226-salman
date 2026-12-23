@@ -4,12 +4,25 @@ import { useAuth } from '../auth/useAuth'
 import { PriorityBadge, StatusBadge } from '../components/Badges'
 import { useApiData } from '../hooks/useApiData'
 import { formatDate, isOverdue } from '../utils/dates'
-
+import { useTaskEvents } from '../hooks/useTaskEvents'
 export function TaskDetailPage() {
   const { id } = useParams()
   const { user, isAdmin, authRequest } = useAuth()
   const navigate = useNavigate()
-  const { data: task, error, loading } = useApiData(`/api/tasks/${id}`)
+  const { data: task, error, loading, reload } = useApiData(`/api/tasks/${id}`)
+  const [deletedElsewhere, setDeletedElsewhere] = useState(false)
+
+  // Live updates: refresh when this task changes; show a notice if someone deletes it
+  useTaskEvents((change) => {
+    if (change.taskId !== Number(id)) {
+      return
+    }
+    if (change.type === 'deleted') {
+      setDeletedElsewhere(true)
+    } else {
+      reload()
+    }
+  })
 
   const [deleteError, setDeleteError] = useState('')
   const [deleting, setDeleting] = useState(false)
@@ -29,7 +42,14 @@ export function TaskDetailPage() {
       setDeleting(false)
     }
   }
-
+    if (deletedElsewhere) {
+    return (
+      <section>
+        <p className="alert alert-error">This task was deleted.</p>
+        <Link to="/tasks">← Back to tasks</Link>
+      </section>
+    )
+  }
   if (error) {
     return (
       <section>
@@ -39,7 +59,8 @@ export function TaskDetailPage() {
     )
   }
 
-  if (loading || !task) {
+   // During a live refresh keep showing the task instead of flashing "Loading…"
+  if (!task || (loading && task.id !== Number(id))) {
     return <p className="muted">Loading…</p>
   }
 

@@ -16,7 +16,7 @@ public class TaskDto
 
     public string AssignedToUserId { get; set; } = string.Empty;
     public string AssignedToName { get; set; } = string.Empty;
-
+    public string AssignedToEmail { get; set; } = string.Empty;
     public string CreatedByUserId { get; set; } = string.Empty;
     public string CreatedByName { get; set; } = string.Empty;
 

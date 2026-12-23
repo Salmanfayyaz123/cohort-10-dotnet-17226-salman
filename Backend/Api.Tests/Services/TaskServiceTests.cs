@@ -7,6 +7,7 @@ using Api.Services;
 using Api.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 
 namespace Api.Tests.Services;
 
@@ -18,6 +19,7 @@ public sealed class TaskServiceTests : IDisposable
     private const int WorkCategoryId = 10;
 
     private readonly AppDBContext _db = TestDb.Create();
+    private readonly Mock<ITaskNotifier> _notifier = new();
     private readonly TaskService _service;
 
     public TaskServiceTests()
@@ -30,7 +32,7 @@ public sealed class TaskServiceTests : IDisposable
         _db.Categories.Add(new Category { Id = WorkCategoryId, Name = "Work" });
         _db.SaveChanges();
 
-        _service = new TaskService(_db, NullLogger<TaskService>.Instance);
+        _service = new TaskService(_db, _notifier.Object, NullLogger<TaskService>.Instance);
     }
 
     public void Dispose() => _db.Dispose();
@@ -93,6 +95,29 @@ public sealed class TaskServiceTests : IDisposable
         // Assert
         Assert.Equal(2, result.Count);
         Assert.DoesNotContain(result, t => t.Title == "Sara task");
+    }
+        [Fact]
+    public async Task GetTasksAsync_OverdueFilter_ReturnsOnlyPastDueUnfinishedTasks()
+    {
+        // Arrange
+        var yesterday = DateTime.UtcNow.Date.AddDays(-1);
+        _db.Tasks.AddRange(
+            new TaskItem { Title = "Late", AssignedToUserId = Ali.Id, CreatedByUserId = Admin.Id, DueDate = yesterday },
+            new TaskItem
+            {
+                Title = "Late but done", AssignedToUserId = Ali.Id, CreatedByUserId = Admin.Id,
+                DueDate = yesterday, Status = TaskItemStatus.Completed
+            },
+            new TaskItem { Title = "Due tomorrow", AssignedToUserId = Ali.Id, CreatedByUserId = Admin.Id, DueDate = yesterday.AddDays(2) },
+            new TaskItem { Title = "No due date", AssignedToUserId = Ali.Id, CreatedByUserId = Admin.Id });
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        // Act
+        var result = await _service.GetTasksAsync(new TaskQuery { Overdue = true }, Admin, CancellationToken.None);
+
+        // Assert
+        Assert.Equal("Late", Assert.Single(result).Title);
     }
 
     [Fact]

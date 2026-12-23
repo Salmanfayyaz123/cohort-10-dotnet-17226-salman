@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { apiRequest } from '../api/client'
 import { useAuth } from '../auth/useAuth'
 import { FormField } from '../components/FormField'
-
+import { AuthLayout } from '../components/AuthLayout'
 const PASSWORD_HINT = 'At least 8 characters, with upper and lower case letters, a number and a symbol.'
 
 export function RegisterPage() {
@@ -57,11 +57,9 @@ export function RegisterPage() {
     }
   }
 
-  return (
-    <div className="auth-page">
-      <form className="card auth-card" onSubmit={handleSubmit}>
-        <h1>Sign up</h1>
-
+    return (
+    <AuthLayout title="Create your account" subtitle="Sign up to start organising your tasks.">
+      <form onSubmit={handleSubmit}>
         {error && <p className="alert alert-error">{error}</p>}
 
         <FormField id="name" label="Full name" autoComplete="name" maxLength={100}
@@ -81,6 +79,6 @@ export function RegisterPage() {
           Already have an account? <Link to="/login">Log in</Link>
         </p>
       </form>
-    </div>
+    </AuthLayout>
   )
 }
